@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-urdu: "Noto Nastaliq Urdu", "Plus Jakarta Sans", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-academy-950: #092627;
+  --color-academy-900: #0f3d3e;
+  --color-academy-800: #145052;
+  --color-academy-700: #115e59;
+  --color-academy-600: #0f766e;
+  --color-academy-100: #e6f3f2;
+  --color-academy-50: #f2f8f7;
+}
+
+@layer base {
+  html {
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    background-color: #f6f7f8;
+    color: #0f172a;
+  }
+
+  html[lang="ur"] {
+    font-family: "Noto Nastaliq Urdu", "Plus Jakarta Sans", serif;
+  }
+
+  html[lang="ur"] body {
+    line-height: 2;
+  }
+
+  html[lang="en"] body {
+    line-height: 1.55;
+  }
+
+  /* Prevent Nastaliq descender/ascender clipping inside inputs and buttons */
+  html[lang="ur"] button,
+  html[lang="ur"] input,
+  html[lang="ur"] select,
+  html[lang="ur"] textarea {
+    line-height: 1.9;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-ltr {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+
+  .font-num {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-family: "IBM Plex Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-urdu-script {
+    font-family: "Noto Nastaliq Urdu", serif;
+    line-height: 2.15;
+    direction: rtl;
+  }
+
+  .font-en-script {
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    line-height: 1.55;
+    direction: ltr;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #0f766e;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================================
+   Print-Ready A4 Exam Paper Styles
+   ============================================================================ */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 14mm 16mm 14mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print,
+  aside,
+  header.app-topbar {
+    display: none !important;
+  }
+
+  .print-only-full {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .print-exam-sheet {
+    display: block !important;
+    width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .exam-question-item {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

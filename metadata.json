@@ -1,0 +1,6 @@
+{
+  "name": "Al-Qalam Academy SMS",
+  "description": "Bilingual Urdu (RTL) and English (LTR) School Management System with JWT authentication, role-based dashboards, attendance tracking, hierarchical dues tree, paper bank builder, exam generator, and Super Admin controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
