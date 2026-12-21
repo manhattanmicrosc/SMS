@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { Globe, KeyRound, LogOut, Menu, X } from 'lucide-react';
+import {
+  Globe,
+  KeyRound,
+  LogOut,
+  Menu,
+  X,
+  Info,
+  Mail,
+  Linkedin,
+} from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { ChangePasswordModal } from './ChangePasswordModal.jsx';
 
@@ -7,6 +16,7 @@ export function DashboardShell({ roleTitle, sidebarNav, children }) {
   const { lang, toggleLanguage, t, user, logout, schoolInfo, systemState } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pwModalOpen, setPwModalOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   const displayName = lang === 'ur' ? user?.full_name_ur || user?.full_name : user?.full_name;
   const roleLabel = t(`role_${user?.role || 'teacher'}`);
@@ -33,14 +43,22 @@ export function DashboardShell({ roleTitle, sidebarNav, children }) {
         <div className="border-t border-white/10 p-4 space-y-2">
           <div className="text-xs text-teal-100/80 truncate">{displayName}</div>
           <div className="text-xs text-teal-200/60 font-ltr truncate">{user?.email}</div>
-          <div className="flex items-center gap-2 pt-2">
+          <div className="flex flex-col gap-2 pt-2">
             <button
               type="button"
               onClick={() => setPwModalOpen(true)}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 px-2.5 py-2 text-xs font-medium text-white hover:bg-white/10 whitespace-nowrap"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-white transition hover:bg-white/15"
             >
               <KeyRound className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{t('changePassword')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setAboutOpen(true)}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-teal-100 transition hover:bg-white/10 hover:text-white"
+            >
+              <Info className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">About / Contact Developer</span>
             </button>
           </div>
         </div>
@@ -71,10 +89,21 @@ export function DashboardShell({ roleTitle, sidebarNav, children }) {
                   setMobileOpen(false);
                   setPwModalOpen(true);
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-white hover:bg-white/10"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-white transition hover:bg-white/15"
               >
-                <KeyRound className="h-3.5 w-3.5" />
+                <KeyRound className="h-3.5 w-3.5 shrink-0" />
                 <span>{t('changePassword')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  setAboutOpen(true);
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-teal-100 transition hover:bg-white/10 hover:text-white"
+              >
+                <Info className="h-3.5 w-3.5 shrink-0" />
+                <span>About / Contact Developer</span>
               </button>
             </div>
           </aside>
@@ -114,13 +143,13 @@ export function DashboardShell({ roleTitle, sidebarNav, children }) {
               <span>{t('switchLang')}</span>
             </button>
             <button
-  type="button"
-  onClick={logout}
-  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-slate-800 whitespace-nowrap shrink-0"
->
-  <LogOut className="h-3.5 w-3.5 shrink-0" />
-  <span>Logout</span>
-</button>
+              type="button"
+              onClick={logout}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-slate-800 whitespace-nowrap shrink-0"
+            >
+              <LogOut className="h-3.5 w-3.5 shrink-0" />
+              <span>Logout</span>
+            </button>
           </div>
         </header>
 
@@ -130,6 +159,93 @@ export function DashboardShell({ roleTitle, sidebarNav, children }) {
       </div>
 
       <ChangePasswordModal open={pwModalOpen} onClose={() => setPwModalOpen(false)} />
+
+      {/* About / Contact Developer Modal */}
+      {aboutOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs no-print"
+          onClick={() => setAboutOpen(false)}
+        >
+          <div
+            dir="ltr"
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between bg-academy-950 px-6 py-5 text-white">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-teal-200">
+                  <Info className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold leading-tight">
+                    Al-Qalam Academy SMS
+                  </h2>
+                  <p className="text-xs text-teal-200/80">
+                    Bilingual School Management System
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAboutOpen(false)}
+                className="rounded-lg p-1.5 text-teal-200/80 transition hover:bg-white/10 hover:text-white"
+                aria-label="Close"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="space-y-4 p-6 text-sm text-slate-600">
+              <p className="leading-relaxed">
+                Designed and engineered for seamless bilingual (Urdu &amp; English)
+                academic administration, attendance tracking, fee management, and
+                automated examination paper generation.
+              </p>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+                <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Developer Contact
+                </div>
+
+                <a
+                  href="mailto:developer@alqalam.edu.pk"
+                  className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 transition hover:border-academy-600 hover:text-academy-900"
+                >
+                  <Mail className="h-4 w-4 shrink-0 text-academy-700" />
+                  <span className="truncate">developer@alqalam.edu.pk</span>
+                </a>
+
+                <a
+                  href="https://linkedin.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 transition hover:border-academy-600 hover:text-academy-900"
+                >
+                  <Linkedin className="h-4 w-4 shrink-0 text-sky-700" />
+                  <span className="truncate">Connect on LinkedIn</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-6 py-3.5">
+              <span className="text-xs text-slate-400">Version 1.0</span>
+              <button
+                type="button"
+                onClick={() => setAboutOpen(false)}
+                className="rounded-lg bg-academy-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-academy-800"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
+export default DashboardShell;
+

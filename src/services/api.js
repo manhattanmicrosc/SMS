@@ -227,6 +227,12 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ confirm_phrase }),
     }),
+  forgotPassword: (email) =>
+  request('/api/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  }),
+
   restoreDatabase: () =>
     request('/api/super/restore-database', { method: 'POST' }),
 };

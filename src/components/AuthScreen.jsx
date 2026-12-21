@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Globe, ShieldAlert, Lock, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { api } from '../services/api.js';
-
+import { ForgotPass } from './ForgotPass.jsx';
 
 export function AuthScreen() {
   const { lang, dir, toggleLanguage, t, login, systemState, schoolInfo, showToast } = useApp();
@@ -17,11 +17,25 @@ export function AuthScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [showForgotPass, setShowForgotPass] = useState(false);
+if (showForgotPass) {
+  return (
+    <ForgotPass
+      initialEmail={email}
+      onBack={() => {
+        setShowForgotPass(false);
+        setError('');
+        setSuccessMsg('');
+      }}
+    />
+  );
+}
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
     setSuccessMsg('');
     setSubmitting(true);
+
     try {
       await login(email.trim(), password);
     } catch (err) {
@@ -242,6 +256,18 @@ export function AuthScreen() {
                 <span>{submitting ? t('loading') : t('signInBtn')}</span>
                 <ArrowIcon className="h-4 w-4" />
               </button>
+<button
+    type="button"
+    onClick={() => {
+      setError('');
+      setSuccessMsg('');
+      setShowForgotPass(true);
+    }}
+    className="text-sm font-semibold text-academy-700 hover:text-academy-900 hover:underline transition-colors"
+  >
+    Forgot Password?
+  </button>
+
             </form>
           ) : (
             <form onSubmit={handleSignup} className="mt-6 space-y-3.5">
@@ -337,7 +363,19 @@ export function AuthScreen() {
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 font-ltr"
                 />
               </div>
-
+<div className="flex justify-end">
+  <button
+    type="button"
+    onClick={() => {
+      setError('');
+      setSuccessMsg('');
+      setShowForgotPass(true);
+    }}
+    className="text-sm font-semibold text-academy-700 hover:text-academy-900 hover:underline transition-colors"
+  >
+    Forgot Password?
+  </button>
+</div>
               <button
                 type="submit"
                 disabled={submitting}

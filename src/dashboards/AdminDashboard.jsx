@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   LayoutDashboard,
   UserCheck,
@@ -7,6 +7,8 @@ import {
   Database,
   Download,
   ArrowUpDown,
+  Search,
+  RefreshCw,
 } from 'lucide-react';
 import { DashboardShell } from '../components/DashboardShell.jsx';
 import { SqlSchemaViewer } from '../components/SqlSchemaViewer.jsx';
@@ -44,7 +46,9 @@ function AdminNav({ activeTab, setActiveTab, closeMobile, t, pendingCount }) {
               <span className="truncate">{item.label}</span>
             </span>
             {item.count > 0 && (
-              <span className="font-num text-xs font-semibold text-amber-300">{item.count}</span>
+              <span className="rounded-full bg-amber-400/20 px-2 py-0.5 font-num text-xs font-semibold text-amber-300">
+                {item.count}
+              </span>
             )}
           </button>
         );
@@ -56,11 +60,16 @@ function AdminNav({ activeTab, setActiveTab, closeMobile, t, pendingCount }) {
 export function AdminDashboard() {
   const { lang, t, showToast, user: currentUser } = useApp();
   const [activeTab, setActiveTab] = useState('overview');
+  const [loading, setLoading] = useState(true);
   const [analytics, setAnalytics] = useState(null);
   const [users, setUsers] = useState([]);
   const [courses, setCourses] = useState([]);
   const [students, setStudents] = useState([]);
   const [roleSelections, setRoleSelections] = useState({});
+
+  // Role Management Filters
+  const [userSearch, setUserSearch] = useState('');
+  const [userRoleFilter, setUserRoleFilter] = useState('all');
 
   // Student Directory Filters & Sorting
   const [courseFilter, setCourseFilter] = useState('');
@@ -71,17 +80,22 @@ export function AdminDashboard() {
   const [editingMarks, setEditingMarks] = useState({});
 
   const loadAdminData = useCallback(async () => {
+    setLoading(true);
     try {
       const [ana, usrList, crs] = await Promise.all([
         api.getAdminAnalytics(),
         api.getAdminUsers(),
         api.getCourses(false),
       ]);
-      setAnalytics(ana);
-      setUsers(usrList);
-      setCourses(crs);
+      setAnalytics(ana ?? null);
+      const rawUsers = Array.isArray(usrList) ? usrList : usrList?.users || [];
+      // Completely exclude super_admin accounts from the Admin dashboard
+      setUsers(rawUsers.filter((u) => u.role !== 'super_admin'));
+      setCourses(Array.isArray(crs) ? crs : crs?.courses || []);
     } catch (err) {
       showToast(err.message, 'error');
+    } finally {
+      setLoading(false);
     }
   }, [showToast]);
 
@@ -94,7 +108,7 @@ export function AdminDashboard() {
         sort_by: sortBy,
         sort_dir: sortDir,
       });
-      setStudents(list);
+      setStudents(Array.isArray(list) ? list : list?.students || []);
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -108,9 +122,29 @@ export function AdminDashboard() {
     loadStudents();
   }, [loadStudents]);
 
-  const pendingUsers = users.filter((u) => u.status === 'pending');
-  const managedUsers = users.filter((u) => u.status !== 'pending');
-  const uniqueClasses = Array.from(new Set(courses.map((c) => c.class_name))).sort();
+  const pendingUsers = useMemo(
+    () => users.filter((u) => u.status === 'pending' && u.role !== 'super_admin'),
+    [users]
+  );
+
+  const managedUsers = useMemo(() => {
+    const query = userSearch.trim().toLowerCase();
+    return users.filter((u) => {
+      if (u.role === 'super_admin' || u.status === 'pending') return false;
+      if (userRoleFilter !== 'all' && u.role !== userRoleFilter) return false;
+      if (!query) return true;
+      return (
+        String(u.full_name || '').toLowerCase().includes(query) ||
+        String(u.full_name_ur || '').toLowerCase().includes(query) ||
+        String(u.email || '').toLowerCase().includes(query)
+      );
+    });
+  }, [users, userSearch, userRoleFilter]);
+
+  const uniqueClasses = useMemo(
+    () => Array.from(new Set(courses.map((c) => c.class_name).filter(Boolean))).sort(),
+    [courses]
+  );
 
   const handleApprove = async (u) => {
     try {
@@ -185,7 +219,7 @@ export function AdminDashboard() {
       s.section,
       s.avg_marks,
       s.grade,
-      s.attendance.percentage,
+      s.attendance?.percentage ?? 0,
       s.pending_dues,
     ]);
     const csv = [header, ...rows].map((row) => row.map(escapeCell).join(',')).join('\n');
@@ -212,31 +246,61 @@ export function AdminDashboard() {
       )}
     >
       {/* OVERVIEW */}
-      {activeTab === 'overview' && analytics && (
+      {activeTab === 'overview' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="text-xs text-slate-500">{t('pendingRequests')}</div>
-              <div className="mt-2 text-2xl font-semibold font-num text-amber-700">{analytics.pending_signups}</div>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">{t('adm_overview')}</h2>
+              <p className="text-xs text-slate-500">{t('adm_header_title')}</p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="text-xs text-slate-500">{t('enrolledStudents')}</div>
-              <div className="mt-2 text-2xl font-semibold font-num text-slate-900">{analytics.student_count}</div>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="text-xs text-slate-500">{t('avgAttendance')}</div>
-              <div className="mt-2 text-2xl font-semibold font-num text-emerald-700">{analytics.avg_attendance}%</div>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="text-xs text-slate-500">{t('collectedDues')}</div>
-              <div className="mt-2 text-2xl font-semibold tabular-nums text-academy-800">
-                {formatCurrency(analytics.total_collected, lang)}
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                loadAdminData();
+                loadStudents();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>{t('refresh') || 'Refresh'}</span>
+            </button>
           </div>
 
+          {analytics ? (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="text-xs font-medium text-slate-500">{t('pendingRequests')}</div>
+                <div className="mt-2 text-2xl font-bold font-num text-amber-700">
+                  {pendingUsers.length}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="text-xs font-medium text-slate-500">{t('enrolledStudents')}</div>
+                <div className="mt-2 text-2xl font-bold font-num text-slate-900">
+                  {analytics.student_count ?? students.length}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="text-xs font-medium text-slate-500">{t('avgAttendance')}</div>
+                <div className="mt-2 text-2xl font-bold font-num text-emerald-700">
+                  {analytics.avg_attendance ?? 0}%
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="text-xs font-medium text-slate-500">{t('collectedDues')}</div>
+                <div className="mt-2 text-2xl font-bold tabular-nums text-academy-800">
+                  {formatCurrency(analytics.total_collected ?? 0, lang)}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+              {t('loading')}
+            </div>
+          )}
+
           <div className="grid lg:grid-cols-2 gap-6">
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-base font-semibold text-slate-900">{t('adm_approvals')}</h2>
                 <button
@@ -259,14 +323,16 @@ export function AdminDashboard() {
                         </div>
                         <div className="text-xs text-slate-500 font-ltr truncate">{u.email}</div>
                       </div>
-                      <span className="text-xs font-medium text-amber-700 whitespace-nowrap">{t(`role_${u.role}`)}</span>
+                      <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 whitespace-nowrap">
+                        {t(`role_${u.role}`)}
+                      </span>
                     </div>
                   ))}
                 </div>
               )}
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-base font-semibold text-slate-900">{t('adm_students')}</h2>
                 <button
@@ -277,22 +343,28 @@ export function AdminDashboard() {
                   {t('studentDirectory')}
                 </button>
               </div>
-              <div className="divide-y divide-slate-100">
-                {students.slice(0, 5).map((s) => (
-                  <div key={s.id} className="flex items-center justify-between py-2.5 text-sm">
-                    <div>
-                      <div className="font-medium text-slate-900">{lang === 'ur' ? s.full_name_ur : s.full_name}</div>
-                      <div className="text-xs text-slate-500">
-                        <span className="font-num">{s.roll_number}</span> · {s.class_name}-{s.section}
+              {students.length === 0 ? (
+                <p className="text-sm text-slate-500 py-4">{t('noData')}</p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {students.slice(0, 5).map((s) => (
+                    <div key={s.id} className="flex items-center justify-between py-2.5 text-sm">
+                      <div>
+                        <div className="font-medium text-slate-900">{lang === 'ur' ? s.full_name_ur : s.full_name}</div>
+                        <div className="text-xs text-slate-500">
+                          <span className="font-num">{s.roll_number}</span> · {s.class_name}-{s.section}
+                        </div>
+                      </div>
+                      <div className="text-end font-num text-xs">
+                        <span className="font-semibold text-slate-900">{s.avg_marks}%</span>
+                        <span className="ms-2 rounded bg-academy-50 px-1.5 py-0.5 font-semibold text-academy-800">
+                          {s.grade}
+                        </span>
                       </div>
                     </div>
-                    <div className="text-end font-num text-xs">
-                      <span className="font-semibold text-slate-900">{s.avg_marks}%</span>
-                      <span className="ms-2 text-academy-700">{s.grade}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -301,8 +373,13 @@ export function AdminDashboard() {
       {/* ACCOUNT APPROVAL QUEUE */}
       {activeTab === 'approvals' && (
         <div className="space-y-4">
-          <h2 className="text-lg font-semibold text-slate-900">{t('adm_approvals')}</h2>
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-slate-900">{t('adm_approvals')}</h2>
+            <span className="font-num text-xs text-slate-500">
+              {pendingUsers.length} {t('pendingRequests')}
+            </span>
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
             {pendingUsers.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500">{t('noData')}</div>
             ) : (
@@ -363,11 +440,36 @@ export function AdminDashboard() {
         </div>
       )}
 
-      {/* PLATFORM ROLE MANAGEMENT */}
+      {/* PLATFORM ROLE MANAGEMENT (super_admin rows hidden) */}
       {activeTab === 'roles' && (
         <div className="space-y-4">
-          <h2 className="text-lg font-semibold text-slate-900">{t('roleManagement')}</h2>
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-slate-900">{t('roleManagement')}</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  placeholder={t('search')}
+                  className="rounded-lg border border-slate-300 bg-white ps-8 pe-3 py-1.5 text-xs"
+                />
+              </div>
+              <select
+                value={userRoleFilter}
+                onChange={(e) => setUserRoleFilter(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+              >
+                <option value="all">{t('filterAll')}</option>
+                <option value="admin">{t('role_admin')}</option>
+                <option value="faculty">{t('role_faculty')}</option>
+                <option value="teacher">{t('role_teacher')}</option>
+                <option value="student">{t('role_student') || 'Student'}</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
             <table className="w-full text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
                 <tr>
@@ -379,58 +481,79 @@ export function AdminDashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {managedUsers.map((u) => {
-                  const isSuper = u.role === 'super_admin';
-                  const isSelf = u.id === currentUser?.id;
-                  return (
-                    <tr key={u.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3 font-medium text-slate-900">
-                        {lang === 'ur' ? u.full_name_ur : u.full_name}
-                      </td>
-                      <td className="px-4 py-3 font-ltr text-xs text-slate-600">{u.email}</td>
-                      <td className="px-4 py-3 text-xs">
-                        <span
-                          className={`font-medium ${
-                            u.status === 'approved'
-                              ? 'text-emerald-700'
-                              : u.status === 'rejected' || u.status === 'suspended'
-                              ? 'text-red-700'
-                              : 'text-amber-700'
-                          }`}
-                        >
-                          {t(`st_${u.status}`)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        {isSuper ? (
-                          <span className="text-xs font-semibold text-academy-900">{t('role_super_admin')}</span>
-                        ) : (
-                          <select
-                            disabled={isSelf && currentUser?.role !== 'super_admin'}
-                            value={u.role}
-                            onChange={(e) => handleChangeRole(u.id, e.target.value)}
-                            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs disabled:opacity-50"
+                {managedUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-sm text-slate-500">
+                      {t('noData')}
+                    </td>
+                  </tr>
+                ) : (
+                  managedUsers.map((u) => {
+                    const isSelf = u.id === currentUser?.id;
+                    const isStudent = u.role === 'student';
+                    return (
+                      <tr key={u.id} className="hover:bg-slate-50">
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-slate-900">
+                            {lang === 'ur' ? u.full_name_ur : u.full_name}
+                          </div>
+                          {u.roll_number && (
+                            <div className="font-num text-xs text-slate-500">{u.roll_number}</div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 font-ltr text-xs text-slate-600">{u.email}</td>
+                        <td className="px-4 py-3 text-xs">
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 font-medium ${
+                              u.status === 'approved'
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : u.status === 'rejected' || u.status === 'suspended'
+                                ? 'bg-red-50 text-red-700'
+                                : 'bg-amber-50 text-amber-700'
+                            }`}
                           >
-                            <option value="teacher">{t('role_teacher')}</option>
-                            <option value="faculty">{t('role_faculty')}</option>
-                            <option value="admin">{t('role_admin')}</option>
-                          </select>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-end">
-                        {!isSuper && !isSelf && (
-                          <button
-                            type="button"
-                            onClick={() => handleChangeStatus(u.id, u.status === 'approved' ? 'suspended' : 'approved')}
-                            className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap"
-                          >
-                            {u.status === 'approved' ? t('suspendBtn') : t('reactivateBtn')}
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
+                            {t(`st_${u.status}`)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          {isStudent ? (
+                            <span className="text-xs font-medium text-slate-600">
+                              {t('studentLabel')}
+                            </span>
+                          ) : (
+                            <select
+                              disabled={isSelf}
+                              value={u.role}
+                              onChange={(e) => handleChangeRole(u.id, e.target.value)}
+                              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs disabled:opacity-50"
+                            >
+                              <option value="teacher">{t('role_teacher')}</option>
+                              <option value="faculty">{t('role_faculty')}</option>
+                              <option value="admin">{t('role_admin')}</option>
+                            </select>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-end">
+                          {!isSelf && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleChangeStatus(u.id, u.status === 'approved' ? 'suspended' : 'approved')
+                              }
+                              className={`rounded-lg border px-3 py-1 text-xs font-medium whitespace-nowrap ${
+                                u.status === 'approved'
+                                  ? 'border-red-200 text-red-700 hover:bg-red-50'
+                                  : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                              }`}
+                            >
+                              {u.status === 'approved' ? t('suspendBtn') : t('reactivateBtn')}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
@@ -452,7 +575,7 @@ export function AdminDashboard() {
             </button>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 rounded-xl border border-slate-200 bg-white p-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -499,7 +622,7 @@ export function AdminDashboard() {
             </button>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
             <table className="w-full text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
                 <tr>
@@ -529,13 +652,13 @@ export function AdminDashboard() {
                       <td className="px-4 py-3 text-end font-num text-xs font-semibold text-slate-900">{s.avg_marks}%</td>
                       <td className="px-4 py-3 text-center font-num text-xs font-semibold text-academy-800">{s.grade}</td>
                       <td className="px-4 py-3 text-end font-num text-xs">
-                        <span className={s.attendance.percentage < 75 ? 'text-red-700 font-semibold' : 'text-emerald-700'}>
-                          {s.attendance.percentage}%
+                        <span className={(s.attendance?.percentage ?? 0) < 75 ? 'text-red-700 font-semibold' : 'text-emerald-700'}>
+                          {s.attendance?.percentage ?? 0}%
                         </span>
                       </td>
                       <td className="px-4 py-3 text-xs">
                         <div className="space-y-1.5">
-                          {s.enrollments.map((enr) => (
+                          {(s.enrollments || []).map((enr) => (
                             <div key={enr.enrollment_id} className="flex items-center justify-between gap-2">
                               <span className="font-num text-slate-600">{enr.code}</span>
                               <div className="flex items-center gap-1">
@@ -575,3 +698,6 @@ export function AdminDashboard() {
     </DashboardShell>
   );
 }
+
+export default AdminDashboard;
+

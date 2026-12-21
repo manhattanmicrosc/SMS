@@ -742,6 +742,99 @@ app.get('/api/auth/me', requireAuth, async (req: AuthRequest, res) => {
     });
   }
 });
+app.post('/api/auth/forgot-password', async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+
+  if (!email) {
+    res.status(400).json({
+      error: 'Please enter your registered email address.',
+    });
+    return;
+  }
+
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const [users] = await connection.execute<RowDataPacket[]>(
+      `SELECT id, role, status
+       FROM users
+       WHERE LOWER(email) = ?
+       LIMIT 1
+       FOR UPDATE`,
+      [email]
+    );
+
+    if (!users.length) {
+      await connection.rollback();
+      res.status(404).json({
+        error: 'No account was found with this email address.',
+      });
+      return;
+    }
+
+    const user = users[0];
+
+    const roleMap: Record<string, string> = {
+      admin: 'Admin',
+      faculty: 'Faculty Coordinator',
+      teacher: 'Teacher',
+    };
+
+    const defaultRole = roleMap[String(user.role).toLowerCase()];
+
+    if (!defaultRole) {
+      await connection.rollback();
+      res.status(400).json({
+        error: 'Password recovery is not configured for this account role.',
+      });
+      return;
+    }
+
+    const [passwordRows] = await connection.execute<RowDataPacket[]>(
+      `SELECT pass
+       FROM domain_default_pass
+       WHERE role = ?
+       LIMIT 1`,
+      [defaultRole]
+    );
+
+    if (!passwordRows.length) {
+      await connection.rollback();
+      res.status(500).json({
+        error: 'Default password configuration was not found.',
+      });
+      return;
+    }
+
+    const defaultPassword = String(passwordRows[0].pass);
+    const passwordHash = hashPassword(defaultPassword);
+
+    await connection.execute(
+      `UPDATE users
+       SET password_hash = ?,
+           token_version = token_version + 1
+       WHERE id = ?`,
+      [passwordHash, user.id]
+    );
+
+    await connection.commit();
+
+    res.json({
+      message: 'Password reset successfully. Sign in using your role default password.',
+    });
+  } catch (error) {
+    await connection.rollback().catch(() => undefined);
+    console.error('Forgot password error:', error);
+
+    res.status(500).json({
+      error: 'Unable to reset password. Please try again.',
+    });
+  } finally {
+    connection.release();
+  }
+});
 app.post(
   '/api/auth/change-password',
   requireAuth,
