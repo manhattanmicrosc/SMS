@@ -4,14 +4,12 @@ import {
   UserCheck,
   Shield,
   GraduationCap,
-  Database,
   Download,
   ArrowUpDown,
   Search,
   RefreshCw,
 } from 'lucide-react';
 import { DashboardShell } from '../components/DashboardShell.jsx';
-import { SqlSchemaViewer } from '../components/SqlSchemaViewer.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { api } from '../services/api.js';
 import { formatCurrency } from '../i18n/translations.js';
@@ -22,7 +20,6 @@ function AdminNav({ activeTab, setActiveTab, closeMobile, t, pendingCount }) {
     { id: 'approvals', label: t('adm_approvals'), icon: UserCheck, count: pendingCount },
     { id: 'roles', label: t('adm_roles'), icon: Shield },
     { id: 'students', label: t('adm_students'), icon: GraduationCap },
-    { id: 'schema', label: t('adm_schema'), icon: Database },
   ];
   return (
     <nav className="space-y-1">
@@ -692,9 +689,6 @@ export function AdminDashboard() {
           </div>
         </div>
       )}
-
-      {/* SQL SCHEMA VIEWER */}
-      {activeTab === 'schema' && <SqlSchemaViewer />}
     </DashboardShell>
   );
 }

@@ -6,17 +6,22 @@ import {
   Menu,
   X,
   Info,
-  Mail,
-  Linkedin,
+  MessageSquare,
+  BookOpen,
+  ShieldCheck,
+  Layers,
+  ArrowRight,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { ChangePasswordModal } from './ChangePasswordModal.jsx';
+import { ContactUsModal } from './contactus.jsx';
 
 export function DashboardShell({ roleTitle, sidebarNav, children }) {
   const { lang, toggleLanguage, t, user, logout, schoolInfo, systemState } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pwModalOpen, setPwModalOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
 
   const displayName = lang === 'ur' ? user?.full_name_ur || user?.full_name : user?.full_name;
   const roleLabel = t(`role_${user?.role || 'teacher'}`);
@@ -52,14 +57,24 @@ export function DashboardShell({ roleTitle, sidebarNav, children }) {
               <KeyRound className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{t('changePassword')}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setAboutOpen(true)}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-teal-100 transition hover:bg-white/10 hover:text-white"
-            >
-              <Info className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">About / Contact Developer</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setAboutOpen(true)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 px-2.5 py-2 text-xs font-medium text-teal-100 transition hover:bg-white/10 hover:text-white"
+              >
+                <Info className="h-3.5 w-3.5 shrink-0" />
+                <span>About Us</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setContactOpen(true)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 px-2.5 py-2 text-xs font-medium text-teal-100 transition hover:bg-white/10 hover:text-white"
+              >
+                <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                <span>Contact Us</span>
+              </button>
+            </div>
           </div>
         </div>
       </aside>
@@ -94,17 +109,30 @@ export function DashboardShell({ roleTitle, sidebarNav, children }) {
                 <KeyRound className="h-3.5 w-3.5 shrink-0" />
                 <span>{t('changePassword')}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  setAboutOpen(true);
-                }}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-teal-100 transition hover:bg-white/10 hover:text-white"
-              >
-                <Info className="h-3.5 w-3.5 shrink-0" />
-                <span>About / Contact Developer</span>
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    setAboutOpen(true);
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 px-2.5 py-2 text-xs font-medium text-teal-100 transition hover:bg-white/10 hover:text-white"
+                >
+                  <Info className="h-3.5 w-3.5 shrink-0" />
+                  <span>About Us</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    setContactOpen(true);
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 px-2.5 py-2 text-xs font-medium text-teal-100 transition hover:bg-white/10 hover:text-white"
+                >
+                  <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                  <span>Contact Us</span>
+                </button>
+              </div>
             </div>
           </aside>
         </div>
@@ -159,8 +187,9 @@ export function DashboardShell({ roleTitle, sidebarNav, children }) {
       </div>
 
       <ChangePasswordModal open={pwModalOpen} onClose={() => setPwModalOpen(false)} />
+      <ContactUsModal open={contactOpen} onClose={() => setContactOpen(false)} />
 
-      {/* About / Contact Developer Modal */}
+      {/* Redesigned About Us Modal (Top Hero + 3-Column Feature Grid) */}
       {aboutOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs no-print"
@@ -168,77 +197,103 @@ export function DashboardShell({ roleTitle, sidebarNav, children }) {
         >
           <div
             dir="ltr"
-            className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Header */}
-            <div className="flex items-center justify-between bg-academy-950 px-6 py-5 text-white">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-teal-200">
-                  <Info className="h-5 w-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold leading-tight">
-                    Al-Qalam Academy SMS
-                  </h2>
-                  <p className="text-xs text-teal-200/80">
-                    Bilingual School Management System
-                  </p>
-                </div>
-              </div>
+            {/* Centered Hero Banner */}
+            <div className="relative bg-academy-950 px-6 py-7 text-center text-white">
               <button
                 type="button"
                 onClick={() => setAboutOpen(false)}
-                className="rounded-lg p-1.5 text-teal-200/80 transition hover:bg-white/10 hover:text-white"
+                className="absolute right-4 top-4 rounded-lg p-1.5 text-teal-200/80 transition hover:bg-white/10 hover:text-white"
                 aria-label="Close"
               >
                 <X className="h-5 w-5" />
               </button>
+
+              <img
+                src={schoolInfo?.logo_url || '/src/assets/images/default_school_crest_1797661240180.jpg'}
+                alt={t('brand')}
+                className="mx-auto h-14 w-14 rounded-2xl bg-white object-contain p-1.5 shadow-md"
+              />
+              <h2 className="mt-3 text-xl font-bold tracking-tight">
+                {schoolInfo?.school_name_en || 'Al-Qalam Academy SMS'}
+              </h2>
+              <p className="mt-1 font-urdu-script text-sm text-teal-200">
+                {schoolInfo?.school_name_ur || 'القلم اکیڈمی ہائر سیکنڈری اسکول'}
+              </p>
+              <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-teal-100/80">
+                A unified bilingual academic platform built for effortless Urdu &amp; English
+                administration, assessment authoring, and student records.
+              </p>
             </div>
 
-            {/* Body */}
-            <div className="space-y-4 p-6 text-sm text-slate-600">
-              <p className="leading-relaxed">
-                Designed and engineered for seamless bilingual (Urdu &amp; English)
-                academic administration, attendance tracking, fee management, and
-                automated examination paper generation.
-              </p>
-
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Developer Contact
+            {/* 3-Column Feature Highlights */}
+            <div className="p-6 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                  <div className="inline-flex rounded-lg bg-academy-100 p-2 text-academy-900">
+                    <BookOpen className="h-4 w-4" />
+                  </div>
+                  <h3 className="mt-3 text-xs font-bold text-slate-900">
+                    Bilingual Exam Engine
+                  </h3>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                    Compose MCQs, short &amp; long papers with scientific notation and instant A4 print layout.
+                  </p>
                 </div>
 
-                <a
-                  href="mailto:developer@alqalam.edu.pk"
-                  className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 transition hover:border-academy-600 hover:text-academy-900"
-                >
-                  <Mail className="h-4 w-4 shrink-0 text-academy-700" />
-                  <span className="truncate">developer@alqalam.edu.pk</span>
-                </a>
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                  <div className="inline-flex rounded-lg bg-emerald-100 p-2 text-emerald-800">
+                    <ShieldCheck className="h-4 w-4" />
+                  </div>
+                  <h3 className="mt-3 text-xs font-bold text-slate-900">
+                    Role-Based Portals
+                  </h3>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                    Dedicated workflows for Super Admin, Admin, Faculty Coordinator, and Teachers.
+                  </p>
+                </div>
 
-                <a
-                  href="https://linkedin.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 transition hover:border-academy-600 hover:text-academy-900"
-                >
-                  <Linkedin className="h-4 w-4 shrink-0 text-sky-700" />
-                  <span className="truncate">Connect on LinkedIn</span>
-                </a>
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                  <div className="inline-flex rounded-lg bg-amber-100 p-2 text-amber-800">
+                    <Layers className="h-4 w-4" />
+                  </div>
+                  <h3 className="mt-3 text-xs font-bold text-slate-900">
+                    Attendance &amp; Ledger
+                  </h3>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                    Track daily classroom roll-call and hierarchical class/section fee balances in real time.
+                  </p>
+                </div>
               </div>
-            </div>
 
-            {/* Footer */}
-            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-6 py-3.5">
-              <span className="text-xs text-slate-400">Version 1.0</span>
-              <button
-                type="button"
-                onClick={() => setAboutOpen(false)}
-                className="rounded-lg bg-academy-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-academy-800"
-              >
-                Close
-              </button>
+              {/* Footer Bar with Direct Jump to Contact Us */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                <span className="text-xs text-slate-400">
+                  Version 1.0 · © {new Date().getFullYear()} Al-Qalam Academy
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAboutOpen(false);
+                      setContactOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-academy-700 bg-academy-50 px-3.5 py-2 text-xs font-semibold text-academy-900 transition hover:bg-academy-100"
+                  >
+                    <span>Contact Us</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAboutOpen(false)}
+                    className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
