@@ -950,15 +950,3 @@ export function sanitizeUser(u: DbUser) {
   };
 }
 
-export function getTableCounts(db: DatabaseSchema) {
-  return {
-    users: db.users.length,
-    courses: db.courses.length,
-    enrollments: db.enrollments.length,
-    attendance: db.attendance.length,
-    dues: db.dues.length,
-    paper_bank: db.paper_bank.length,
-    exams: db.exams.length,
-    audit_logs: db.audit_logs.length,
-  };
-}

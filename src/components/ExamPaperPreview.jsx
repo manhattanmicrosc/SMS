@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp } from '../context/AppContext.jsx';
+import { RichContent } from './RichQuestionEditor.jsx';
 
 export function ExamPaperPreview({
   settings,
@@ -129,18 +130,24 @@ export function ExamPaperPreview({
             {mcqs.map((q, idx) => (
               <li key={q.id} className="exam-question-item text-sm">
                 <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1 space-y-0.5">
+                  <div className="flex-1 min-w-0 space-y-1">
                     {showUr && (
-                      <p className="font-urdu-script text-slate-900">
-                        <span className="font-num font-semibold ml-1.5">{idx + 1}.</span>
-                        {q.question_ur}
-                      </p>
+                      <div dir="rtl" className="flex items-baseline gap-1.5 font-urdu-script text-slate-900">
+                        <span className="font-num font-semibold shrink-0">{idx + 1}.</span>
+                        <RichContent
+                          html={q.question_ur}
+                          className="min-w-0 flex-1 font-urdu-script text-slate-900 [&>p]:inline [&>div]:inline"
+                        />
+                      </div>
                     )}
                     {showEn && (
-                      <p className="font-en-script text-slate-800">
-                        <span className="font-num font-semibold mr-1.5">{idx + 1}.</span>
-                        {q.question_en}
-                      </p>
+                      <div dir="ltr" className="flex items-baseline gap-1.5 font-en-script text-slate-800">
+                        <span className="font-num font-semibold shrink-0">{idx + 1}.</span>
+                        <RichContent
+                          html={q.question_en}
+                          className="min-w-0 flex-1 font-en-script text-slate-800 [&>p]:inline [&>div]:inline"
+                        />
+                      </div>
                     )}
                   </div>
                   <span className="font-num text-xs text-slate-600 shrink-0">[{q.marks}]</span>
@@ -183,18 +190,24 @@ export function ExamPaperPreview({
           <ol className="mt-3 space-y-3.5">
             {shorts.map((q, idx) => (
               <li key={q.id} className="exam-question-item flex items-start justify-between gap-4 text-sm">
-                <div className="flex-1 space-y-0.5">
+                <div className="flex-1 min-w-0 space-y-1">
                   {showUr && (
-                    <p className="font-urdu-script text-slate-900">
-                      <span className="font-num font-semibold ml-1.5">{idx + 1}.</span>
-                      {q.question_ur}
-                    </p>
+                    <div dir="rtl" className="flex items-baseline gap-1.5 font-urdu-script text-slate-900">
+                      <span className="font-num font-semibold shrink-0">{idx + 1}.</span>
+                      <RichContent
+                        html={q.question_ur}
+                        className="min-w-0 flex-1 font-urdu-script text-slate-900 [&>p]:inline [&>div]:inline"
+                      />
+                    </div>
                   )}
                   {showEn && (
-                    <p className="font-en-script text-slate-800">
-                      <span className="font-num font-semibold mr-1.5">{idx + 1}.</span>
-                      {q.question_en}
-                    </p>
+                    <div dir="ltr" className="flex items-baseline gap-1.5 font-en-script text-slate-800">
+                      <span className="font-num font-semibold shrink-0">{idx + 1}.</span>
+                      <RichContent
+                        html={q.question_en}
+                        className="min-w-0 flex-1 font-en-script text-slate-800 [&>p]:inline [&>div]:inline"
+                      />
+                    </div>
                   )}
                 </div>
                 <span className="font-num text-xs text-slate-600 shrink-0">[{q.marks}]</span>
@@ -221,18 +234,24 @@ export function ExamPaperPreview({
           <ol className="mt-3 space-y-4">
             {longs.map((q, idx) => (
               <li key={q.id} className="exam-question-item flex items-start justify-between gap-4 text-sm">
-                <div className="flex-1 space-y-0.5">
+                <div className="flex-1 min-w-0 space-y-1">
                   {showUr && (
-                    <p className="font-urdu-script text-slate-900">
-                      <span className="font-num font-semibold ml-1.5">{idx + 1}.</span>
-                      {q.question_ur}
-                    </p>
+                    <div dir="rtl" className="flex items-baseline gap-1.5 font-urdu-script text-slate-900">
+                      <span className="font-num font-semibold shrink-0">{idx + 1}.</span>
+                      <RichContent
+                        html={q.question_ur}
+                        className="min-w-0 flex-1 font-urdu-script text-slate-900 [&>p]:inline [&>div]:inline"
+                      />
+                    </div>
                   )}
                   {showEn && (
-                    <p className="font-en-script text-slate-800">
-                      <span className="font-num font-semibold mr-1.5">{idx + 1}.</span>
-                      {q.question_en}
-                    </p>
+                    <div dir="ltr" className="flex items-baseline gap-1.5 font-en-script text-slate-800">
+                      <span className="font-num font-semibold shrink-0">{idx + 1}.</span>
+                      <RichContent
+                        html={q.question_en}
+                        className="min-w-0 flex-1 font-en-script text-slate-800 [&>p]:inline [&>div]:inline"
+                      />
+                    </div>
                   )}
                 </div>
                 <span className="font-num text-xs text-slate-600 shrink-0">[{q.marks}]</span>
@@ -244,3 +263,6 @@ export function ExamPaperPreview({
     </div>
   );
 }
+
+export default ExamPaperPreview;
+

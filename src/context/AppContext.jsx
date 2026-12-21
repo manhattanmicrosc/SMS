@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { api, setAuthToken, onUnauthorized } from '../services/api.js';
+import { api, setAuthToken, getAuthToken, onUnauthorized } from '../services/api.js';
+
 import { createTranslator } from '../i18n/translations.js';
 
 const AppContext = createContext(null);
@@ -72,15 +73,44 @@ export function AppProvider({ children }) {
     }
   }, []);
 
-  useEffect(() => {
-    fetchSystemStatus();
-  }, [fetchSystemStatus]);
+useEffect(() => {
+  let active = true;
 
-  const logout = useCallback(() => {
-    setAuthToken(null);
-    setUser(null);
-    fetchSystemStatus();
-  }, [fetchSystemStatus]);
+  async function initSession() {
+    try {
+      const token = getAuthToken();
+      if (token) {
+        const meRes = await api.me();
+        if (active && meRes?.user) {
+          setUser(meRes.user);
+        }
+        if (active && meRes?.system_state) {
+          setSystemState(meRes.system_state);
+        }
+      }
+    } catch {
+      if (active) {
+        setAuthToken(null);
+        setUser(null);
+      }
+    } finally {
+      if (active) {
+        await fetchSystemStatus();
+      }
+    }
+  }
+
+  initSession();
+  return () => {
+    active = false;
+  };
+}, [fetchSystemStatus]);
+const logout = useCallback(() => {
+  setAuthToken(null);
+  setUser(null);
+  setToast(null);
+  fetchSystemStatus();
+}, [fetchSystemStatus]);
 
   useEffect(() => {
     onUnauthorized((err) => {
@@ -94,15 +124,17 @@ export function AppProvider({ children }) {
   }, [fetchSystemStatus, showToast]);
 
   const login = useCallback(async (email, password) => {
-    const res = await api.login(email, password);
-    setAuthToken(res.token);
-    setUser(res.user);
-    if (res.system_state) {
-      setSystemState(res.system_state);
-    }
-    return res.user;
-  }, []);
+  const res = await api.login(email, password);
 
+  setAuthToken(res.token);
+  setUser(res.user);
+
+  if (res.system_state) {
+    setSystemState(res.system_state);
+  }
+
+  return res.user;
+}, []);
   const toggleLanguage = useCallback(() => {
     setLang((prev) => (prev === 'ur' ? 'en' : 'ur'));
   }, []);

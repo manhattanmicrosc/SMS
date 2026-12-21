@@ -134,4 +134,35 @@
     break-inside: avoid;
     page-break-inside: avoid;
   }
+  
 }
+
+.rich-question-editor:empty::before {
+  content: attr(data-placeholder);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.rich-question-editor p {
+  margin: 0.25rem 0;
+}
+
+.rich-question-editor img {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  height: auto;
+  object-fit: contain;
+  margin: 0.5rem 0;
+}
+
+.rich-question-editor sup,
+.rich-question-editor sub {
+  line-height: 0;
+  font-size: 0.75em;
+}
+
+.rich-question-editor:focus {
+  outline: none;
+}
+

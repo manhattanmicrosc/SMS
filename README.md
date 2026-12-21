@@ -1,21 +1,14 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Al-Qalam Academy SMS — server.ts split
 
-# Run and deploy your AI Studio app
+Replace the root `server.ts` and add the `server/` files from this archive.
 
-This contains everything you need to run your app locally.
+Files:
+- `server.ts` — application startup, Vite integration, route imports and API fallback.
+- `server/context.ts` — shared Express app, middleware, authentication routes and helpers extracted from the original file.
+- `server/routes/faculty.ts` — settings, teacher/student directory, courses, enrollments and faculty fee management routes.
+- `server/routes/teacher.ts` — attendance, dues alerts, paper bank and exam routes.
+- `server/routes/admin.ts` — admin user management, analytics, schema and Super Admin routes.
 
-View your app in AI Studio: https://ai.studio/apps/2fa38a09-687b-40d2-b210-15ce34b8d188
+The route handlers are moved from the supplied `server.ts`; this is a structural split, not a JSON-to-MySQL migration. Existing JSON-backed handlers remain JSON-backed. The duplicate, unreachable JSON restore handler was omitted; the existing 501 MySQL-migration placeholder remains as the sole restore route.
 
-## Run Locally
-
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
-# SMS
+Keep your existing `server/database.ts`, `server/auth.ts`, `server/db.ts`, `database/`, frontend and `.env` unchanged. Run the project's existing `npm run lint` and `npm run dev` after replacing the files.

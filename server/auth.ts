@@ -28,7 +28,6 @@ function base64UrlDecode(input: string): string {
   const padded = input.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat(padLength);
   return Buffer.from(padded, 'base64').toString('utf8');
 }
-
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(password, salt, 64).toString('hex');

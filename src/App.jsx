@@ -1,7 +1,7 @@
 import React from 'react';
 import { AppProvider, useApp } from './context/AppContext.jsx';
 import { AuthScreen } from './components/AuthScreen.jsx';
-import { FacultyDashboard } from './dashboards/FacultyDashboard.jsx';
+import  FacultyDashboard  from './dashboards/FacultyDashboard.jsx';
 import { TeacherDashboard } from './dashboards/TeacherDashboard.jsx';
 import { AdminDashboard } from './dashboards/AdminDashboard.jsx';
 import { SuperAdminDashboard } from './dashboards/SuperAdminDashboard.jsx';

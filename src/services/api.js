@@ -1,11 +1,28 @@
 // REST API service layer aligned with the relational SQL schema.
-// JWT tokens are kept strictly in JavaScript memory (never localStorage/sessionStorage).
+// JWT tokens are persisted in sessionStorage so page reloads stay authenticated.
 
-let inMemoryToken = null;
+const TOKEN_KEY = 'sms_auth_token';
+
+let inMemoryToken = (() => {
+  try {
+    return window.sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+})();
 let unauthorizedHandler = null;
 
 export function setAuthToken(token) {
   inMemoryToken = token || null;
+  try {
+    if (inMemoryToken) {
+      window.sessionStorage.setItem(TOKEN_KEY, inMemoryToken);
+    } else {
+      window.sessionStorage.removeItem(TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export function getAuthToken() {

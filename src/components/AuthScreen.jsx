@@ -17,7 +17,6 @@ export function AuthScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
-
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
