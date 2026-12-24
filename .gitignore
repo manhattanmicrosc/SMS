@@ -1,4 +1,24 @@
+# Dependencies & Python virtual environment
 node_modules/
+.venv/
+
+# Environment variables (NEVER push JWT_SECRET or passwords to GitHub)
+.env
+.env.*
+!.env.example
+
+# Build outputs (Render generates dist/ during npm run build)
 dist/
-*.log
+
+# Logs & OS files
+npm-debug.log*
 .DS_Store
+
+# SQLite temporary WAL/shared-memory files (do NOT commit active lock files)
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Explicitly allow your seeded SQLite database file
+!database/al_qalam_sms.db
+

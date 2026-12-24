@@ -1,52 +1,118 @@
 import 'dotenv/config';
-import mysql from 'mysql2/promise';
+import Database from 'better-sqlite3';
+import path from 'path';
 
-const requiredEnv = [
-  'DB_HOST',
-  'DB_NAME',
-  'DB_USER',
-  'DB_PASSWORD',
-] as const;
+const dbPath = path.resolve(
+  process.cwd(),
+  process.env.SQLITE_DB_PATH || 'database/al_qalam_sms.db'
+);
 
-for (const key of requiredEnv) {
-  if (!process.env[key]) {
-    throw new Error(`Missing required environment variable: ${key}`);
+const sqlite = new Database(dbPath);
+sqlite.pragma('journal_mode = WAL');
+sqlite.pragma('foreign_keys = ON');
+
+// Normalize MySQL-specific clauses & JS values (booleans/Dates) for SQLite
+function normalizeSqlAndParams(sql: string, params: unknown[] = []) {
+  const cleanSql = sql
+    .replace(/\bFOR UPDATE\b/gi, '')
+    .replace(/\bDATABASE\(\)/gi, "'al_qalam_sms'")
+    .replace(/\bVERSION\(\)/gi, 'sqlite_version()')
+    .trim();
+
+  const cleanParams = params.map((p) => {
+    if (typeof p === 'boolean') return p ? 1 : 0;
+    if (p instanceof Date) return p.toISOString();
+    if (p === undefined) return null;
+    return p;
+  });
+
+  return { cleanSql, cleanParams };
+}
+
+function runStatement<T = any>(sql: string, params: unknown[] = []): [T, unknown[]] {
+  const { cleanSql, cleanParams } = normalizeSqlAndParams(sql, params);
+  const isRead = /^(SELECT|PRAGMA|WITH|EXPLAIN)\b/i.test(cleanSql);
+
+  try {
+    const stmt = sqlite.prepare(cleanSql);
+
+    if (isRead) {
+      const rows = stmt.all(...cleanParams);
+      return [rows as T, []];
+    } else {
+      const info = stmt.run(...cleanParams);
+      const header = {
+        affectedRows: info.changes,
+        insertId: Number(info.lastInsertRowid || 0),
+        warningStatus: 0,
+      };
+      return [header as T, []];
+    }
+  } catch (err: any) {
+    // Map SQLite unique constraint errors to MySQL's ER_DUP_ENTRY so catch blocks work
+    if (err?.code === 'SQLITE_CONSTRAINT_UNIQUE' || err?.code === 'SQLITE_CONSTRAINT_PRIMARYKEY') {
+      err.code = 'ER_DUP_ENTRY';
+    }
+    throw err;
   }
 }
 
-const port = Number(process.env.DB_PORT || 3306);
+class SqliteConnection {
+  async execute<T = any>(sql: string, params?: unknown[]): Promise<[T, unknown[]]> {
+    return runStatement<T>(sql, params);
+  }
 
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-  throw new Error('DB_PORT must be a valid port number.');
+  async query<T = any>(sql: string, params?: unknown[]): Promise<[T, unknown[]]> {
+    return runStatement<T>(sql, params);
+  }
+
+  async beginTransaction(): Promise<void> {
+    sqlite.exec('BEGIN IMMEDIATE');
+  }
+
+  async commit(): Promise<void> {
+    sqlite.exec('COMMIT');
+  }
+
+  async rollback(): Promise<void> {
+    if (sqlite.inTransaction) {
+      sqlite.exec('ROLLBACK');
+    }
+  }
+
+  release(): void {
+    // No-op for single-file SQLite
+  }
 }
 
-export const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  port,
-  database: process.env.DB_NAME,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
+export const pool = {
+  async execute<T = any>(sql: string, params?: unknown[]): Promise<[T, unknown[]]> {
+    return runStatement<T>(sql, params);
+  },
 
-  waitForConnections: true,
-  connectionLimit: 10,
-  maxIdle: 10,
-  idleTimeout: 60000,
-  queueLimit: 0,
+  async query<T = any>(sql: string, params?: unknown[]): Promise<[T, unknown[]]> {
+    return runStatement<T>(sql, params);
+  },
 
-  charset: 'utf8mb4',
-  timezone: 'Z',
-  decimalNumbers: true,
-});
+  async getConnection(): Promise<SqliteConnection> {
+    return new SqliteConnection();
+  },
+
+  async end(): Promise<void> {
+    if (sqlite.open) {
+      sqlite.close();
+    }
+  },
+};
 
 export async function testDatabaseConnection(): Promise<void> {
   const connection = await pool.getConnection();
 
   try {
     const [rows] = await connection.query(
-      'SELECT DATABASE() AS database_name, VERSION() AS mysql_version'
+      'SELECT DATABASE() AS database_name, VERSION() AS sqlite_version'
     );
-
-    console.log('MySQL connection successful:', rows);
+    console.log('SQLite connection successful:', rows);
   } finally {
     connection.release();
   }
@@ -55,3 +121,4 @@ export async function testDatabaseConnection(): Promise<void> {
 export async function closeDatabaseConnection(): Promise<void> {
   await pool.end();
 }
+

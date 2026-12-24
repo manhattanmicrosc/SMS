@@ -28,7 +28,7 @@ async function startServer(): Promise<void> {
     await testDatabaseConnection();
 
     await pool.execute(
-      `INSERT IGNORE INTO system_state
+      `INSERT OR IGNORE INTO system_state
         (id, logins_blocked, db_dropped, system_destroyed,
          lock_reason_ur, lock_reason_en, updated_at)
        VALUES (1, 0, 0, 0, ?, ?, CURRENT_TIMESTAMP)`,
@@ -89,3 +89,4 @@ async function startServer(): Promise<void> {
 }
 
 void startServer();
+

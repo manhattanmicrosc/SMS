@@ -51,9 +51,7 @@ app.post('/api/attendance/bulk', requireAuth, requireRole('teacher','faculty','a
       const [enrolled]=await connection.execute<RowDataPacket[]>('SELECT id FROM enrollments WHERE course_id=? AND student_id=? LIMIT 1',[courseId,studentId]);
       if(!enrolled.length)continue;
       await connection.execute(
-        `INSERT INTO attendance (id,course_id,student_id,attendance_date,status,remarks,marked_by,marked_at)
-         VALUES (?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
-         ON DUPLICATE KEY UPDATE status=VALUES(status),remarks=VALUES(remarks),marked_by=VALUES(marked_by),marked_at=CURRENT_TIMESTAMP`,
+'INSERT INTO attendance (id,course_id,student_id,attendance_date,status,remarks,marked_by,marked_at) VALUES (?,?,?,?,?,?,?,CURRENT_TIMESTAMP)ON CONFLICT(course_id, student_id, attendance_date) DO UPDATE SET status=excluded.status,remarks=excluded.remarks,marked_by=excluded.marked_by, marked_at=CURRENT_TIMESTAMP',
         [generateId('att'),courseId,studentId,date,status,remarks,req.user!.id]
       );
       savedCount++;
