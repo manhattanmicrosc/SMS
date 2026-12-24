@@ -23,14 +23,14 @@ COPY . .
 # Build the React + Vite frontend into dist/
 RUN npm run build
 
-# Ensure the database directory is writable by non-root users (required by Hugging Face Spaces)
+# Ensure the database directory is writable
 RUN chmod -R 777 /app/database
 
-# Configure production environment and port (7860 is default for Hugging Face Spaces)
+# Configure production environment and port
 ENV NODE_ENV=production
 ENV PORT=7860
 
 EXPOSE 7860
 
-# Start the Express + SQLite server
-CMD ["npx", "tsx", "server.ts"]
+# Copy initial SQLite DB to persistent /data volume on first boot, then start the server
+CMD ["sh", "-c", "mkdir -p /data && [ -f /data/al_qalam_sms.db ] || cp /app/database/al_qalam_sms.db /data/al_qalam_sms.db && npx tsx server.ts"]
